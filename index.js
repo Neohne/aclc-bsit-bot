@@ -20,11 +20,11 @@ const fs = require("fs");
 const path = require("path");
 
 // Prefer environment variables; fall back to local values until moved to Koyeb env/secrets
-const TOKEN = process.env.DISCORD_TOKEN || "MTU3NjE0NzMxNTU0NTA4ODA1Nw.GoqAVj.CKTTpP94Eau1fpdTjyPuk_9gS268LWZWRlL6os";
+const TOKEN = process.env.DISCORD_TOKEN;
 
 // MerlionMC Panel Bridge Config
-const MERLION_SERVER_ID = process.env.MERLION_SERVER_ID || "aclcbsitsmp";
-const MERLION_MM_SESSION = process.env.MERLION_MM_SESSION || "pq_suMeEFfrMNaHx3kSPl5XkTrXPVGLaZVQo6YJodlA";
+const MERLION_SERVER_ID = process.env.MERLION_SERVER_ID;
+const MERLION_MM_SESSION = process.env.MERLION_MM_SESSION;
 
 // Koyeb / HTTP Health Server Config
 const PORT = Number(process.env.PORT) || 8080;
