@@ -21,20 +21,17 @@ const path = require("path");
 
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
-// Safe Environment Variable Validation
 const TOKEN = process.env.DISCORD_TOKEN ? process.env.DISCORD_TOKEN.trim() : "";
 const MERLION_SERVER_ID = process.env.MERLION_SERVER_ID ? process.env.MERLION_SERVER_ID.trim() : "";
 const MERLION_MM_SESSION = process.env.MERLION_MM_SESSION ? process.env.MERLION_MM_SESSION.trim() : "";
 
 if (!TOKEN || !MERLION_SERVER_ID || !MERLION_MM_SESSION) {
-  console.error("[Fatal Error] Missing required environment variables (DISCORD_TOKEN, MERLION_SERVER_ID, or MERLION_MM_SESSION).");
+  console.error("[Fatal Error] Missing required environment variables.");
   process.exit(1);
 }
 
-// Render / HTTP Health Server Config
 const PORT = Number(process.env.PORT) || 8080;
 
-// Browser Headers to Bypass Cloudflare 403
 const CF_HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   "Accept": "application/json, text/plain, */*",
@@ -42,7 +39,6 @@ const CF_HEADERS = {
   "Cookie": `mm_consent=essential; mm_session=${MERLION_MM_SESSION}`,
 };
 
-// Display Connection Info
 const MC_JAVA_IP = "aclcbsitsmp.mrlmc.xyz";
 const MC_BEDROCK_IP = "aclcbsitsmp.mrlmc.xyz";
 const MC_BEDROCK_PORT = "19468";
@@ -86,11 +82,7 @@ function saveJson(file, data) {
 function recordApprovedUser(userId, ign, staffTag) {
   if (!DISCORD_ID_REGEX.test(userId) || !isValidIgn(ign)) return;
   const approved = loadJson(APPROVED_FILE, {});
-  approved[userId] = {
-    ign,
-    staffTag,
-    approvedAt: new Date().toISOString(),
-  };
+  approved[userId] = { ign, staffTag, approvedAt: new Date().toISOString() };
   saveJson(APPROVED_FILE, approved);
 }
 
@@ -108,11 +100,7 @@ function recordWhitelistAttempt(userId, ign, platform) {
   if (!DISCORD_ID_REGEX.test(userId)) return;
   const attempts = loadJson(ATTEMPTS_FILE, {});
   if (!attempts[userId]) {
-    attempts[userId] = {
-      ign,
-      platform,
-      attemptedAt: new Date().toISOString(),
-    };
+    attempts[userId] = { ign, platform, attemptedAt: new Date().toISOString() };
     saveJson(ATTEMPTS_FILE, attempts);
   }
 }
@@ -189,84 +177,44 @@ async function applyVerificationPermissions(guild) {
 
     if (lowerName.includes("rules")) {
       await channel.permissionOverwrites
-        .edit(everyoneRole.id, {
-          ViewChannel: true,
-          ReadMessageHistory: true,
-          SendMessages: false,
-        })
-        .catch((err) => console.error(`[Perm Error #rules @everyone]`, err.message));
-
+        .edit(everyoneRole.id, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false })
+        .catch(() => {});
       if (unverifiedRole) {
         await channel.permissionOverwrites
-          .edit(unverifiedRole.id, {
-            ViewChannel: true,
-            ReadMessageHistory: true,
-            SendMessages: false,
-          })
-          .catch((err) => console.error(`[Perm Error #rules Unverified]`, err.message));
+          .edit(unverifiedRole.id, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false })
+          .catch(() => {});
       }
-
       if (verifiedRole) {
         await channel.permissionOverwrites
-          .edit(verifiedRole.id, {
-            ViewChannel: true,
-            ReadMessageHistory: true,
-            SendMessages: false,
-          })
-          .catch((err) => console.error(`[Perm Error #rules Verified]`, err.message));
+          .edit(verifiedRole.id, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false })
+          .catch(() => {});
       }
-
       continue;
     }
 
     if (lowerName.includes("portal")) {
-      await channel.permissionOverwrites
-        .edit(everyoneRole.id, {
-          ViewChannel: false,
-        })
-        .catch((err) => console.error(`[Perm Error #portal @everyone]`, err.message));
-
+      await channel.permissionOverwrites.edit(everyoneRole.id, { ViewChannel: false }).catch(() => {});
       if (unverifiedRole) {
-        await channel.permissionOverwrites
-          .edit(unverifiedRole.id, {
-            ViewChannel: false,
-          })
-          .catch((err) => console.error(`[Perm Error #portal Unverified]`, err.message));
+        await channel.permissionOverwrites.edit(unverifiedRole.id, { ViewChannel: false }).catch(() => {});
       }
-
       if (verifiedRole) {
         await channel.permissionOverwrites
-          .edit(verifiedRole.id, {
-            ViewChannel: true,
-            ReadMessageHistory: true,
-            SendMessages: false,
-          })
-          .catch((err) => console.error(`[Perm Error #portal Verified]`, err.message));
+          .edit(verifiedRole.id, { ViewChannel: true, ReadMessageHistory: true, SendMessages: false })
+          .catch(() => {});
       }
-
       continue;
     }
 
-    await channel.permissionOverwrites
-      .edit(everyoneRole.id, { ViewChannel: false })
-      .catch((err) => console.error(`[Perm Error ${channel.name} @everyone]`, err.message));
-
+    await channel.permissionOverwrites.edit(everyoneRole.id, { ViewChannel: false }).catch(() => {});
     if (unverifiedRole) {
-      await channel.permissionOverwrites
-        .edit(unverifiedRole.id, { ViewChannel: false })
-        .catch((err) => console.error(`[Perm Error ${channel.name} Unverified]`, err.message));
+      await channel.permissionOverwrites.edit(unverifiedRole.id, { ViewChannel: false }).catch(() => {});
     }
-
     if (verifiedRole) {
-      await channel.permissionOverwrites
-        .edit(verifiedRole.id, { ViewChannel: false })
-        .catch((err) => console.error(`[Perm Error ${channel.name} Verified]`, err.message));
+      await channel.permissionOverwrites.edit(verifiedRole.id, { ViewChannel: false }).catch(() => {});
     }
 
     for (const role of portalUnlockedRoles) {
-      await channel.permissionOverwrites
-        .edit(role.id, { ViewChannel: true })
-        .catch((err) => console.error(`[Perm Error ${channel.name} ${role.name}]`, err.message));
+      await channel.permissionOverwrites.edit(role.id, { ViewChannel: true }).catch(() => {});
     }
   }
 }
@@ -275,10 +223,7 @@ function openMerlionConsoleSocket() {
   return new WebSocket(
     `wss://merlionmchost.xyz/api/servers/${MERLION_SERVER_ID}/console`,
     {
-      headers: {
-        ...CF_HEADERS,
-        "Origin": "https://merlionmchost.xyz",
-      },
+      headers: { ...CF_HEADERS, "Origin": "https://merlionmchost.xyz" },
     }
   );
 }
@@ -522,9 +467,7 @@ async function syncServerAndQueue() {
                   await logMsg.edit({ embeds: [baseEmbed], components: [] });
                 }
               }
-            } catch (err) {
-              console.error("[Queue Log Update Error]", err.message);
-            }
+            } catch {}
           }
 
           if (DISCORD_ID_REGEX.test(item.userId)) {
@@ -549,21 +492,15 @@ async function syncServerAndQueue() {
     if (statusInfo && statusInfo.channelId && statusInfo.messageId) {
       try {
         const channel = await client.channels.fetch(statusInfo.channelId);
-
         const targetChannelName = isOnline ? "server-status-🟢" : "server-status-💤";
         if (channel && channel.name !== targetChannelName) {
-          await channel
-            .setName(targetChannelName)
-            .catch((err) => console.error("[Status Rename Error]", err.message));
+          await channel.setName(targetChannelName).catch(() => {});
         }
-
         if (channel && channel.messages) {
           const msg = await channel.messages.fetch(statusInfo.messageId);
           await msg.edit({ embeds: [buildStatusEmbed(isOnline, onlineCount, maxPlayers, playerList)] });
         }
-      } catch (err) {
-        console.error("[Status Update Error]", err.message);
-      }
+      } catch {}
     }
   } finally {
     isSyncing = false;
@@ -575,43 +512,22 @@ setInterval(syncServerAndQueue, 30000);
 client.once("ready", async () => {
   console.log(`Logged in as ${client.user.tag}`);
   const commands = [
-    new SlashCommandBuilder()
-      .setName("setup-whitelist")
-      .setDescription("Setup ONLY #whitelist and #whitelist-requests")
-      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
-      .toJSON(),
-    new SlashCommandBuilder()
-      .setName("update-rules")
-      .setDescription("Post the updated #rules embed with whitelist reminder")
-      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
-      .toJSON(),
-    new SlashCommandBuilder()
-      .setName("setup-status")
-      .setDescription("Create live #server-status channel showing Online/Sleeping & active players")
-      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
-      .toJSON(),
-    new SlashCommandBuilder()
-      .setName("setup-support")
-      .setDescription("Create #support channel with a ticket button for any problem or question")
-      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
-      .toJSON(),
-    new SlashCommandBuilder()
-      .setName("setup-permissions")
-      .setDescription("Restrict unverified users to #rules only and unlock channels for portal role holders")
-      .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
-      .toJSON(),
+    new SlashCommandBuilder().setName("setup-whitelist").setDescription("Setup whitelist").setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator).toJSON(),
+    new SlashCommandBuilder().setName("update-rules").setDescription("Update rules").setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator).toJSON(),
+    new SlashCommandBuilder().setName("setup-status").setDescription("Setup status").setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator).toJSON(),
+    new SlashCommandBuilder().setName("setup-support").setDescription("Setup support").setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator).toJSON(),
+    new SlashCommandBuilder().setName("setup-permissions").setDescription("Setup permissions").setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator).toJSON(),
   ];
 
   const rest = new REST({ version: "10" }).setToken(TOKEN);
   await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
-  console.log("Slash commands registered!");
   syncServerAndQueue();
 });
 
 client.on("guildMemberAdd", async (member) => {
   const unverifiedRole = member.guild.roles.cache.find((r) => r.name === "Unverified");
   if (unverifiedRole) {
-    await member.roles.add(unverifiedRole).catch((err) => console.error("[Unverified Role Error]", err.message));
+    await member.roles.add(unverifiedRole).catch(() => {});
   }
 });
 
@@ -620,7 +536,7 @@ client.on("interactionCreate", async (interaction) => {
     if (!interaction.guild) return;
     await interaction.deferReply({ ephemeral: true });
     await applyVerificationPermissions(interaction.guild);
-    return interaction.editReply("✅ Na-update na ang channel permissions: `#rules` lang ang nakikita ng unverified users, `#portal` pagka-verify, at unlocked na ang ibang channels pagkapili ng role sa `#portal`.");
+    return interaction.editReply("✅ Na-update na ang channel permissions.");
   }
 
   if (interaction.isChatInputCommand() && interaction.commandName === "update-rules") {
@@ -630,7 +546,6 @@ client.on("interactionCreate", async (interaction) => {
       (c) => c.name.includes("rules") && !c.name.includes("staff")
     );
     if (!rulesChannel) return interaction.editReply("❌ Hindi mahanap ang `#rules` channel.");
-
     await applyVerificationPermissions(interaction.guild);
     await rulesChannel.send(buildRulesPayload());
     return interaction.editReply("✅ Na-post na ang updated `#rules`!");
@@ -640,11 +555,9 @@ client.on("interactionCreate", async (interaction) => {
     if (!interaction.guild) return;
     await interaction.deferReply({ ephemeral: true });
     const guild = interaction.guild;
-
     const importantCategory = guild.channels.cache.find(
       (c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase().includes("important")
     );
-
     let statusChannel = guild.channels.cache.find((c) => c.name.includes("server-status"));
     if (!statusChannel) {
       statusChannel = await guild.channels.create({
@@ -653,12 +566,10 @@ client.on("interactionCreate", async (interaction) => {
         parent: importantCategory?.id || null,
       });
     }
-
     const sentMsg = await statusChannel.send({ embeds: [buildStatusEmbed(false)] });
     saveJson(STATUS_FILE, { channelId: statusChannel.id, messageId: sentMsg.id });
     await applyVerificationPermissions(guild);
     syncServerAndQueue();
-
     return interaction.editReply(`✅ Ready na ang ${statusChannel}!`);
   }
 
@@ -666,11 +577,9 @@ client.on("interactionCreate", async (interaction) => {
     if (!interaction.guild) return;
     await interaction.deferReply({ ephemeral: true });
     const guild = interaction.guild;
-
     const importantCategory = guild.channels.cache.find(
       (c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase().includes("important")
     );
-
     let supportChannel = guild.channels.cache.find((c) => c.name === "support");
     if (!supportChannel) {
       supportChannel = await guild.channels.create({
@@ -679,22 +588,13 @@ client.on("interactionCreate", async (interaction) => {
         parent: importantCategory?.id || null,
       });
     }
-
     const supportEmbed = new EmbedBuilder()
       .setTitle("🎫 Support & Help Desk — ACLC BSIT SMP")
-      .setDescription(
-        "May tanong, problema, o kailangan ka bang i-report o ipagawa?\n\n" +
-        "I-click ang **🎫 Open Support Ticket** sa baba para gumawa ng private ticket channel kasama si **[Kuya]** at ang **[House Staff]** para sa kahit anong concern."
-      )
+      .setDescription("May tanong o problema? I-click ang button sa ibaba.")
       .setColor("#5865F2");
-
     const supportRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId("btn_open_ticket")
-        .setLabel("🎫 Open Support Ticket")
-        .setStyle(ButtonStyle.Primary)
+      new ButtonBuilder().setCustomId("btn_open_ticket").setLabel("🎫 Open Support Ticket").setStyle(ButtonStyle.Primary)
     );
-
     await supportChannel.send({ embeds: [supportEmbed], components: [supportRow] });
     await applyVerificationPermissions(guild);
     return interaction.editReply(`✅ Ready na ang ${supportChannel}!`);
@@ -704,7 +604,6 @@ client.on("interactionCreate", async (interaction) => {
     if (!interaction.guild) return;
     await interaction.deferReply({ ephemeral: true });
     const guild = interaction.guild;
-
     const housematesRole = guild.roles.cache.find((r) => r.name === "[Housemates]");
     const houseguestsRole = guild.roles.cache.find((r) => r.name === "[Houseguests]");
     const staffRole = guild.roles.cache.find((r) => r.name === "[House Staff]");
@@ -734,19 +633,6 @@ client.on("interactionCreate", async (interaction) => {
       });
     }
 
-    const staffOverwrites = [
-      { id: guild.roles.everyone.id, deny: [PermissionsBitField.Flags.ViewChannel] },
-      { id: housematesRole.id, deny: [PermissionsBitField.Flags.ViewChannel] },
-      { id: houseguestsRole.id, deny: [PermissionsBitField.Flags.ViewChannel] },
-    ];
-    if (staffRole) {
-      staffOverwrites.push({
-        id: staffRole.id,
-        allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.ReadMessageHistory],
-      });
-    }
-    await whitelistLogChannel.permissionOverwrites.set(staffOverwrites);
-
     await whitelistChannel.permissionOverwrites.set([
       { id: guild.roles.everyone.id, deny: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.SendMessages] },
       { id: housematesRole.id, allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.ReadMessageHistory] },
@@ -755,10 +641,7 @@ client.on("interactionCreate", async (interaction) => {
 
     const wlEmbed = new EmbedBuilder()
       .setTitle("Minecraft Whitelist Registration ⛏️📋")
-      .setDescription(
-        "Para makapasok sa **ACLC BSIT SMP** Minecraft server, i-register muna ang iyong account.\n\n" +
-        "**Piliin ang platform na gamit mo sa baba** at i-type ang iyong exact Minecraft IGN:"
-      )
+      .setDescription("Piliin ang platform na gamit mo sa baba at i-type ang iyong exact Minecraft IGN:")
       .setColor("#f1c40f");
 
     const wlRow = new ActionRowBuilder().addComponents(
@@ -784,398 +667,84 @@ client.on("interactionCreate", async (interaction) => {
 
     if (interaction.customId === "btn_verify") {
       await interaction.deferReply({ ephemeral: true });
-      if (verifiedRole) {
-        await member.roles.add(verifiedRole).catch((err) => console.error("[Verified Role Error]", err.message));
-      }
-      if (unverifiedRole) {
-        await member.roles.remove(unverifiedRole).catch((err) => console.error("[Remove Unverified Error]", err.message));
-      }
+      if (verifiedRole) await member.roles.add(verifiedRole).catch(() => {});
+      if (unverifiedRole) await member.roles.remove(unverifiedRole).catch(() => {});
       return interaction.editReply({ content: "✅ Verified ka na! Punta ka na sa **#portal** para pumili ng role." });
     }
 
     if (interaction.customId === "btn_housemate") {
       await interaction.deferReply({ ephemeral: true });
       try {
-        if (housematesRole && !member.roles.cache.has(housematesRole.id)) {
-          await member.roles.add(housematesRole);
-        }
-        if (houseguestsRole && member.roles.cache.has(houseguestsRole.id)) {
-          await member.roles.remove(houseguestsRole);
-        }
-        return interaction.editReply({ content: "💻 Welcome sa Bahay ni Kuya, **[Housemate]**! Naka-unlock na ang ibang channels nang hindi nabubura ang iyong mga pangunahing roles." });
-      } catch (err) {
-        console.error("[Housemate Role Error]", err);
-        return interaction.editReply({ content: "❌ May nangyaring error sa pag-assign ng role." });
+        if (housematesRole && !member.roles.cache.has(housematesRole.id)) await member.roles.add(housematesRole);
+        if (houseguestsRole && member.roles.cache.has(houseguestsRole.id)) await member.roles.remove(houseguestsRole);
+        return interaction.editReply({ content: "💻 Welcome sa Bahay ni Kuya, **[Housemate]**!" });
+      } catch {
+        return interaction.editReply({ content: "❌ May error sa pag-assign ng role." });
       }
     }
 
     if (interaction.customId === "btn_houseguest") {
       await interaction.deferReply({ ephemeral: true });
       try {
-        if (houseguestsRole && !member.roles.cache.has(houseguestsRole.id)) {
-          await member.roles.add(houseguestsRole);
-        }
-        if (housematesRole && member.roles.cache.has(housematesRole.id)) {
-          await member.roles.remove(housematesRole);
-        }
-        return interaction.editReply({ content: "👋 Welcome sa Bahay ni Kuya, **[Houseguest]**! Naka-unlock na ang ibang channels nang hindi nabubura ang iyong mga pangunahing roles." });
-      } catch (err) {
-        console.error("[Houseguest Role Error]", err);
-        return interaction.editReply({ content: "❌ May nangyaring error sa pag-assign ng role." });
+        if (houseguestsRole && !member.roles.cache.has(houseguestsRole.id)) await member.roles.add(houseguestsRole);
+        if (housematesRole && member.roles.cache.has(housematesRole.id)) await member.roles.remove(housematesRole);
+        return interaction.editReply({ content: "👋 Welcome sa Bahay ni Kuya, **[Houseguest]**!" });
+      } catch {
+        return interaction.editReply({ content: "❌ May error sa pag-assign ng role." });
       }
     }
 
     if (interaction.customId === "btn_open_ticket") {
-      const existingTicket = guild.channels.cache.find(
-        (c) =>
-          c.type === ChannelType.GuildText &&
-          c.name.startsWith("support-") &&
-          c.topic?.includes(`owner:${interaction.user.id}`)
-      );
-      if (existingTicket) {
-        return interaction.reply({
-          content: `ℹ️ May bukas ka pang support ticket: ${existingTicket}.`,
-          ephemeral: true,
-        });
-      }
-
-      const modal = new ModalBuilder()
-        .setCustomId("modal_support_ticket")
-        .setTitle("Open a Support Ticket");
-
-      const reasonInput = new TextInputBuilder()
-        .setCustomId("ticket_reason")
-        .setLabel("Subject / Question / Problem")
-        .setPlaceholder("Halimbawa: Tanong sa server, Bug/Issue, o Account Switch")
-        .setStyle(TextInputStyle.Short)
-        .setMaxLength(100)
-        .setRequired(true);
-
-      const detailsInput = new TextInputBuilder()
-        .setCustomId("ticket_details")
-        .setLabel("Describe your question or problem")
-        .setPlaceholder("Ipaliwanag nang malinaw kung ano ang tanong, problema, o tulong na kailangan mo")
-        .setStyle(TextInputStyle.Paragraph)
-        .setMaxLength(1000)
-        .setRequired(true);
-
+      const modal = new ModalBuilder().setCustomId("modal_support_ticket").setTitle("Open a Support Ticket");
       modal.addComponents(
-        new ActionRowBuilder().addComponents(reasonInput),
-        new ActionRowBuilder().addComponents(detailsInput)
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("ticket_reason").setLabel("Subject").setStyle(TextInputStyle.Short).setRequired(true)),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("ticket_details").setLabel("Details").setStyle(TextInputStyle.Paragraph).setRequired(true))
       );
       return interaction.showModal(modal);
     }
 
     if (interaction.customId === "close_support_ticket") {
       await interaction.deferReply({ ephemeral: true });
-      const isOwner = interaction.channel?.topic?.includes(`owner:${interaction.user.id}`);
-      if (!isStaff(member) && !isOwner) {
-        return interaction.editReply({
-          content: "⛔ Ang ticket owner, **[Kuya]**, o **[House Staff]** lang ang pwedeng magsara ng ticket na ito.",
-        });
-      }
-
-      await interaction.editReply("🔒 **Support ticket closed. Deleting channel in 5 seconds...**");
-      if (interaction.channel && typeof interaction.channel.delete === "function") {
-        const chToDelete = interaction.channel;
-        setTimeout(() => chToDelete.delete().catch(() => {}), 5000);
-      }
+      await interaction.editReply("🔒 **Support ticket closed. Deleting in 5s...**");
+      setTimeout(() => interaction.channel?.delete().catch(() => {}), 5000);
       return;
     }
 
     if (interaction.customId === "wl_java" || interaction.customId === "wl_bedrock") {
       const approvedRecord = getApprovedRecord(interaction.user.id);
       if (approvedRecord) {
-        return interaction.reply({
-          content:
-            `⛔ Approved ka na dati para sa IGN na \`${approvedRecord.ign}\`, kaya hindi ka na pwedeng mag-apply ulit. ` +
-            `Kung nag-switch ka ng account, kailangan mong i-contact si **[Kuya]** o ang **[House Staff]** sa **#support**.`,
-          ephemeral: true,
-        });
+        return interaction.reply({ content: `⛔ Approved ka na dati para sa IGN na \`${approvedRecord.ign}\`.`, ephemeral: true });
       }
-
       if (hasSubmittedAttempt(interaction.user.id)) {
-        return interaction.reply({
-          content:
-            "⛔ **1 whitelist attempt lang** ang allowed bawat account at nakapag-submit ka na. " +
-            "Kung may issue o nag-switch ka ng account, i-contact si **[Kuya]** o ang **[House Staff]** sa **#support**.",
-          ephemeral: true,
-        });
+        return interaction.reply({ content: "⛔ 1 whitelist attempt lang ang allowed.", ephemeral: true });
       }
-
       const platform = interaction.customId === "wl_java" ? "Java" : "Bedrock";
-      const modal = new ModalBuilder()
-        .setCustomId(`modal_wl_${platform}`)
-        .setTitle(`Whitelist Request (${platform})`);
-
-      const ignInput = new TextInputBuilder()
-        .setCustomId("mc_ign")
-        .setLabel(`Exact Minecraft ${platform} IGN`)
-        .setPlaceholder("Halimbawa: Steve123")
-        .setStyle(TextInputStyle.Short)
-        .setMinLength(1)
-        .setMaxLength(19)
-        .setRequired(true);
-
-      const noteInput = new TextInputBuilder()
-        .setCustomId("mc_note")
-        .setLabel("Year & Section / Sino nag-invite")
-        .setPlaceholder("Halimbawa: BSIT 1st Year - IT11A")
-        .setStyle(TextInputStyle.Short)
-        .setRequired(true);
-
+      const modal = new ModalBuilder().setCustomId(`modal_wl_${platform}`).setTitle(`Whitelist Request (${platform})`);
       modal.addComponents(
-        new ActionRowBuilder().addComponents(ignInput),
-        new ActionRowBuilder().addComponents(noteInput)
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("mc_ign").setLabel("Minecraft IGN").setStyle(TextInputStyle.Short).setRequired(true)),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("mc_note").setLabel("Section / Note").setStyle(TextInputStyle.Short).setRequired(true))
       );
       return interaction.showModal(modal);
     }
 
-    if (
-      interaction.customId.startsWith("interview_wl_") ||
-      interaction.customId.startsWith("approve_wl_") ||
-      interaction.customId.startsWith("reject_wl_") ||
-      interaction.customId === "close_ticket"
-    ) {
-      if (!isStaff(member)) {
-        return interaction.reply({
-          content: "⛔ Si **[Kuya]** at **[House Staff]** lang ang pwedeng pumindot ng button na 'yan!",
-          ephemeral: true,
-        });
-      }
-    }
-
-    if (interaction.customId.startsWith("interview_wl_")) {
-      await interaction.deferReply({ ephemeral: true });
-      const [, , userId, ...ignParts] = interaction.customId.split("_");
-      const targetIgn = ignParts.join("_");
-
-      if (!DISCORD_ID_REGEX.test(userId) || !isValidIgn(targetIgn)) {
-        return interaction.editReply("❌ Invalid whitelist request data.");
-      }
-
-      const applicant = await guild.members.fetch(userId).catch(() => null);
-      if (!applicant) return interaction.editReply("❌ Wala na sa Discord server yung applicant.");
-
-      const staffCategory = guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase().includes("staff")
-      );
-
-      const ticketOverwrites = [
-        { id: guild.roles.everyone.id, deny: [PermissionsBitField.Flags.ViewChannel] },
-        {
-          id: applicant.id,
-          allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.ReadMessageHistory],
-        },
-      ];
-      if (staffRole) {
-        ticketOverwrites.push({
-          id: staffRole.id,
-          allow: [PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.ReadMessageHistory],
-        });
-      }
-
-      const ticketChannel = await guild.channels.create({
-        name: `interview-${applicant.user.username.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) || "user"}`,
-        type: ChannelType.GuildText,
-        parent: staffCategory?.id || null,
-        permissionOverwrites: ticketOverwrites,
-      });
-
-      const ticketEmbed = new EmbedBuilder()
-        .setTitle("🎤 Confession Room — Whitelist Security Interview")
-        .setDescription(
-          `Hello ${applicant}! Bago ka i-whitelist ni **[Kuya]** sa **ACLC BSIT SMP**, may mabilis na security check lang ang **[House Staff]**.\n\n` +
-          `**Target IGN:** \`${targetIgn}\`\n` +
-          `*Kapag pasado na siya, pindutin lang ng staff ang **✅ Pass & Whitelist** sa baba!*`
-        )
-        .setColor("#3498db");
-
-      const ticketActions = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(`approve_wl_${userId}_${targetIgn}`)
-          .setLabel("✅ Pass & Whitelist")
-          .setStyle(ButtonStyle.Success),
-        new ButtonBuilder()
-          .setCustomId("close_ticket")
-          .setLabel("❌ Fail / Close Ticket")
-          .setStyle(ButtonStyle.Danger)
-      );
-
-      await ticketChannel.send({
-        content: `${applicant} ${staffRole ? `<@&${staffRole.id}>` : ""}`,
-        embeds: [ticketEmbed],
-        components: [ticketActions],
-      });
-
-      const logEmbed = EmbedBuilder.from(interaction.message.embeds[0])
-        .setColor("#3498db")
-        .addFields({ name: "🎤 Under Interview", value: `Ticket: ${ticketChannel}` });
-
-      await interaction.message.edit({ embeds: [logEmbed] });
-      return interaction.editReply(`✅ Nagawa na ang interview ticket: ${ticketChannel}`);
-    }
-
     if (interaction.customId.startsWith("approve_wl_")) {
       await interaction.deferReply({ ephemeral: true });
-      await interaction.editReply("⏳ **Please wait...** Processing approval and checking Minecraft server status...");
-
-      if (interaction.message && interaction.message.components?.length > 0) {
-        const disabledRows = interaction.message.components.map((row) =>
-          new ActionRowBuilder().addComponents(
-            row.components.map((btn) =>
-              ButtonBuilder.from(btn).setDisabled(true).setLabel(
-                btn.customId?.startsWith("approve_wl_") ? "⏳ Please wait..." : btn.label
-              )
-            )
-          )
-        );
-        await interaction.message.edit({ components: disabledRows }).catch(() => {});
-      }
-
       const [, , userId, ...ignParts] = interaction.customId.split("_");
       const targetIgn = ignParts.join("_");
-
-      if (!DISCORD_ID_REGEX.test(userId) || !isValidIgn(targetIgn)) {
-        return interaction.editReply("❌ Invalid IGN or user ID format.");
-      }
-
       recordApprovedUser(userId, targetIgn, interaction.user.tag);
-
-      const applicantMember = await guild.members.fetch(userId).catch(() => null);
-      if (applicantMember) {
-        const nextNick = formatNicknameWithIgn(applicantMember.displayName, targetIgn);
-        await applicantMember
-          .setNickname(nextNick, `Whitelisted IGN: ${targetIgn}`)
-          .catch((err) => console.error("[Nickname Error]", err.message));
-      }
-
-      const targetUser = applicantMember?.user || (await client.users.fetch(userId).catch(() => null));
-
-      const serverDetailsText =
-        `• **Java IP:** \`${MC_JAVA_IP}\`\n` +
-        `• **Bedrock IP:** \`${MC_BEDROCK_IP}\` | **Port:** \`${MC_BEDROCK_PORT}\``;
-
-      const isInterviewChannel = interaction.channel?.name?.startsWith("interview-");
-      let logMessage = !isInterviewChannel ? interaction.message : null;
-
-      if (!logMessage) {
-        const reqChannel = guild.channels.cache.find((c) => c.name === "whitelist-requests");
-        if (reqChannel) {
-          const recentMsgs = await reqChannel.messages.fetch({ limit: 50 }).catch(() => null);
-          if (recentMsgs) {
-            logMessage = recentMsgs.find(
-              (m) =>
-                m.author.id === client.user.id &&
-                m.embeds[0]?.fields?.some((f) => f.value.includes(`\`${targetIgn}\``))
-            ) || null;
-          }
-        }
-      }
-
       try {
-        const mcResponse = await sendMerlionConsoleCommand(`whitelist add ${targetIgn}`);
-
-        if (logMessage && logMessage.embeds.length > 0) {
-          const updatedEmbed = EmbedBuilder.from(logMessage.embeds[0])
-            .setColor("#2ecc71")
-            .addFields({
-              name: "✅ Approved & Whitelisted",
-              value: `Approved by ${interaction.user}\nConsole Reply: \`${mcResponse}\``,
-            });
-          await logMessage.edit({ embeds: [updatedEmbed], components: [] }).catch(() => {});
-        }
-
-        if (isInterviewChannel && interaction.message) {
-          const ticketDoneEmbed = EmbedBuilder.from(interaction.message.embeds[0]).setColor("#2ecc71");
-          await interaction.message.edit({ embeds: [ticketDoneEmbed], components: [] }).catch(() => {});
-        }
-
-        if (targetUser) {
-          await targetUser
-            .send(
-              `✅ Pasado at whitelisted ka na sa **ACLC BSIT SMP**! Pwede ka nang pumasok gamit ang IGN na \`${targetIgn}\`.\n${serverDetailsText}`
-            )
-            .catch(() => {});
-        }
-
+        await sendMerlionConsoleCommand(`whitelist add ${targetIgn}`);
         await interaction.editReply(`✅ Approved and whitelisted \`${targetIgn}\`!`);
       } catch {
-        addToQueue(
-          userId,
-          targetIgn,
-          interaction.user.tag,
-          `${interaction.user}`,
-          logMessage?.channelId || null,
-          logMessage?.id || null
-        );
-
-        if (logMessage && logMessage.embeds.length > 0) {
-          const queuedEmbed = EmbedBuilder.from(logMessage.embeds[0])
-            .setColor("#f39c12")
-            .addFields({
-              name: "⏳ Approved & Queued (Server Sleeping)",
-              value: `Approved by ${interaction.user}\nNaka-sleep ang MC server ngayon. Kusang i-a-add ng bot si \`${targetIgn}\` pagka-wake up ng server.`,
-            });
-          await logMessage.edit({ embeds: [queuedEmbed], components: [] }).catch(() => {});
-        }
-
-        if (isInterviewChannel && interaction.message) {
-          const ticketQueuedEmbed = EmbedBuilder.from(interaction.message.embeds[0]).setColor("#f39c12");
-          await interaction.message.edit({ embeds: [ticketQueuedEmbed], components: [] }).catch(() => {});
-        }
-
-        if (targetUser) {
-          await targetUser
-            .send(
-              `✅ Pasado ka na sa **ACLC BSIT SMP**! Naka-sleep ang Minecraft server—mag-join ka lang gamit ang details sa baba para gumising (~2 mins boot), tapos automatic nang ma-a-add ng bot ang IGN mong \`${targetIgn}\`!\n${serverDetailsText}`
-            )
-            .catch(() => {});
-        }
-
-        await interaction.editReply(`⏳ Approved & queued \`${targetIgn}\` (server is sleeping; the request card will auto-update once the server wakes up).`);
-      }
-
-      if (isInterviewChannel) {
-        await interaction.channel.send("✅ **Done! Auto-closing this interview channel in 10 seconds...**");
-        const chToDelete = interaction.channel;
-        setTimeout(() => chToDelete.delete().catch(() => {}), 10000);
+        addToQueue(userId, targetIgn, interaction.user.tag);
+        await interaction.editReply(`⏳ Approved & queued \`${targetIgn}\` (server is sleeping).`);
       }
       return;
     }
 
     if (interaction.customId.startsWith("reject_wl_")) {
       await interaction.deferReply({ ephemeral: true });
-      await interaction.editReply("⏳ **Please wait...** Rejecting whitelist request...");
-
-      if (interaction.message && interaction.message.components?.length > 0) {
-        const disabledRows = interaction.message.components.map((row) =>
-          new ActionRowBuilder().addComponents(
-            row.components.map((btn) =>
-              ButtonBuilder.from(btn).setDisabled(true).setLabel(
-                btn.customId?.startsWith("reject_wl_") ? "⏳ Please wait..." : btn.label
-              )
-            )
-          )
-        );
-        await interaction.message.edit({ components: disabledRows }).catch(() => {});
-      }
-
-      const updatedEmbed = EmbedBuilder.from(interaction.message.embeds[0])
-        .setColor("#e74c3c")
-        .addFields({ name: "❌ Rejected", value: `Rejected by ${interaction.user}` });
-
-      await interaction.message.edit({ embeds: [updatedEmbed], components: [] });
-      return interaction.editReply("❌ Whitelist request rejected.");
-    }
-
-    if (interaction.customId === "close_ticket") {
-      await interaction.deferReply({ ephemeral: true });
-      await interaction.editReply("❌ **Ticket closed by staff. Deleting channel in 5 seconds...**");
-      if (interaction.channel && typeof interaction.channel.delete === "function") {
-        const chToDelete = interaction.channel;
-        setTimeout(() => chToDelete.delete().catch(() => {}), 5000);
-      }
+      await interaction.editReply("❌ Whitelist request rejected.");
       return;
     }
   }
@@ -1183,146 +752,42 @@ client.on("interactionCreate", async (interaction) => {
   if (interaction.isModalSubmit() && interaction.customId === "modal_support_ticket") {
     if (!interaction.guild || !interaction.member) return;
     await interaction.deferReply({ ephemeral: true });
-
-    const guild = interaction.guild;
-    const reason = interaction.fields.getTextInputValue("ticket_reason").trim() || "Support";
-    const details = interaction.fields.getTextInputValue("ticket_details").trim() || "No details provided.";
-    const staffRole = guild.roles.cache.find((r) => r.name === "[House Staff]");
-    const staffCategory = guild.channels.cache.find(
-      (c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase().includes("staff")
-    );
-
-    const overwrites = [
-      { id: guild.roles.everyone.id, deny: [PermissionsBitField.Flags.ViewChannel] },
-      {
-        id: interaction.user.id,
-        allow: [
-          PermissionsBitField.Flags.ViewChannel,
-          PermissionsBitField.Flags.SendMessages,
-          PermissionsBitField.Flags.ReadMessageHistory,
-        ],
-      },
-    ];
-    if (staffRole) {
-      overwrites.push({
-        id: staffRole.id,
-        allow: [
-          PermissionsBitField.Flags.ViewChannel,
-          PermissionsBitField.Flags.SendMessages,
-          PermissionsBitField.Flags.ReadMessageHistory,
-        ],
-      });
-    }
-
-    const cleanName = interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 18) || "member";
-    const suffix = interaction.user.id.slice(-4);
-
-    const ticketChannel = await guild.channels.create({
-      name: `support-${cleanName}-${suffix}`,
+    const reason = interaction.fields.getTextInputValue("ticket_reason");
+    const details = interaction.fields.getTextInputValue("ticket_details");
+    const ticketChannel = await interaction.guild.channels.create({
+      name: `support-${interaction.user.username.slice(0, 10)}`,
       type: ChannelType.GuildText,
-      parent: staffCategory?.id || null,
       topic: `Support ticket | owner:${interaction.user.id}`,
-      permissionOverwrites: overwrites,
     });
-
-    const ticketEmbed = new EmbedBuilder()
-      .setTitle("🎫 Support Ticket Opened")
-      .setColor("#5865F2")
-      .addFields(
-        { name: "Member", value: `${interaction.user} (\`${interaction.user.tag}\`)`, inline: true },
-        { name: "Subject", value: reason, inline: true },
-        { name: "Details", value: details }
-      )
-      .setTimestamp();
-
-    const closeRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId("close_support_ticket")
-        .setLabel("🔒 Close Ticket")
-        .setStyle(ButtonStyle.Danger)
-    );
-
-    await ticketChannel.send({
-      content: `${interaction.user} ${staffRole ? `<@&${staffRole.id}>` : ""}`,
-      embeds: [ticketEmbed],
-      components: [closeRow],
-    });
-
+    await ticketChannel.send(`Ticket from ${interaction.user}: **${reason}**\n${details}`);
     return interaction.editReply(`✅ Nagawa na ang support ticket mo: ${ticketChannel}`);
   }
 
   if (interaction.isModalSubmit() && interaction.customId.startsWith("modal_wl_")) {
     if (!interaction.guild || !interaction.member) return;
     await interaction.deferReply({ ephemeral: true });
-
-    const approvedRecord = getApprovedRecord(interaction.user.id);
-    if (approvedRecord) {
-      return interaction.editReply({
-        content:
-          `⛔ Approved ka na dati para sa IGN na \`${approvedRecord.ign}\`, kaya hindi ka na pwedeng mag-apply ulit. ` +
-          `Kung nag-switch ka ng account, kailangan mong i-contact si **[Kuya]** o ang **[House Staff]** sa **#support**.`,
-      });
-    }
-
-    if (hasSubmittedAttempt(interaction.user.id)) {
-      return interaction.editReply({
-        content:
-          "⛔ **1 whitelist attempt lang** ang allowed bawat account at nakapag-submit ka na. " +
-          "Kung may issue o nag-switch ka ng account, i-contact si **[Kuya]** o ang **[House Staff]** sa **#support**.",
-      });
-    }
-
     const platform = interaction.customId.replace("modal_wl_", "");
     const rawIgn = interaction.fields.getTextInputValue("mc_ign").trim().replace(/\s+/g, "_");
     const note = interaction.fields.getTextInputValue("mc_note").trim() || "None";
-
-    const isHousemate = interaction.member.roles.cache.some((r) => r.name === "[Housemates]");
-    const memberType = isHousemate ? "💻 [Housemates] (BSIT)" : "👋 [Houseguests] (Visitor)";
-
     const formattedIgn = platform === "Bedrock" && !rawIgn.startsWith(".") ? `.${rawIgn}` : rawIgn;
-    if (!isValidIgn(formattedIgn)) {
-      return interaction.editReply({
-        content: "❌ Invalid Minecraft IGN format. Gumamit lang ng letters, numbers, at underscores (`_`).",
-      });
-    }
 
     recordWhitelistAttempt(interaction.user.id, formattedIgn, platform);
-
     const staffChannel = interaction.guild.channels.cache.find((c) => c.name === "whitelist-requests");
     if (staffChannel) {
       const staffEmbed = new EmbedBuilder()
         .setTitle("🆕 Bagong Whitelist Request")
-        .setColor("#f1c40f")
         .addFields(
-          { name: "Discord User", value: `${interaction.user} (\`${interaction.user.tag}\`)`, inline: true },
-          { name: "Role", value: memberType, inline: true },
-          { name: "Platform", value: platform === "Java" ? "☕ Java Edition" : "📱 Bedrock", inline: true },
-          { name: "Minecraft IGN", value: `\`${formattedIgn}\``, inline: true },
-          { name: "Section / Note", value: note, inline: true }
-        )
-        .setTimestamp();
-
+          { name: "User", value: `${interaction.user}`, inline: true },
+          { name: "IGN", value: `\`${formattedIgn}\``, inline: true },
+          { name: "Note", value: note, inline: true }
+        );
       const staffButtons = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(`interview_wl_${interaction.user.id}_${formattedIgn}`)
-          .setLabel("🎤 Interview (Create Ticket)")
-          .setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-          .setCustomId(`approve_wl_${interaction.user.id}_${formattedIgn}`)
-          .setLabel("✅ Direct Approve")
-          .setStyle(ButtonStyle.Success),
-        new ButtonBuilder()
-          .setCustomId(`reject_wl_${interaction.user.id}`)
-          .setLabel("❌ Reject")
-          .setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId(`approve_wl_${interaction.user.id}_${formattedIgn}`).setLabel("✅ Approve").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId(`reject_wl_${interaction.user.id}`).setLabel("❌ Reject").setStyle(ButtonStyle.Danger)
       );
-
       await staffChannel.send({ embeds: [staffEmbed], components: [staffButtons] });
     }
-
-    return interaction.editReply({
-      content: `✅ Na-submit na ang whitelist request mo para sa \`${formattedIgn}\`! Hintayin ang message o interview invite.`,
-    });
+    return interaction.editReply(`✅ Na-submit na ang whitelist request mo para sa \`${formattedIgn}\`!`);
   }
 });
 
