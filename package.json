@@ -12,9 +12,31 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "discord.js": "^14.28.1",
-    "dotenv": "^18.0.10",
-    "rcon-client": "^5.0.0",
-    "ws": "^8.23.1"
+    "discord.js": "^14.14.0",
+    "dotenv": "^16.4.5",
+    "ws": "^8.16.0"
   }
 }
+```[cite: 15]
+
+---
+
+### Mga Hakbang para I-apply at I-verify:
+
+<Steps>
+  <Step subtitle="GitHub / Local" title="I-update ang package.json">
+    I-save ang binagong `package.json` sa iyong project folder, i-commit, at i-push sa iyong GitHub repository (`git add package.json`, `git commit -m "Fix dotenv version"`, `git push`).
+    *Verification:* Makikita sa GitHub commit history na na-update na ang file.
+  </Step>
+  <Step subtitle="Render Dashboard" title="I-redeploy ang Bot">
+    Pumunta sa iyong Render Dashboard, i-click ang iyong bot service, i-click ang **Manual Deploy**, at piliin ang **Clear build cache & deploy**.
+    *Verification:* Tingnan ang **Logs** tab sa Render; dapat mag-install nang maayos ang mga dependencies nang walang error at lumabas ang linyang `[Health] HTTP server listening...` sinundan ng pagiging online ng bot sa Discord.
+  </Step>
+</Steps>
+
+---
+
+<ElicitationsGroup message="Kung kailangan mo pa ng ibang tulong o nagka-error ulit:">
+  <Elicitation label="Ano ang lalabas sa Render logs?" query="Paano ko malalaman kung sakaling nag-success na ang pag-install ng dependencies sa Render logs?"/>
+  <Elicitation label="I-check ang iba pang files" query="May iba pa bang kailangang i-check sa project folders ko?"/>
+</ElicitationsGroup>
